@@ -52,6 +52,7 @@ final class UsageStore {
             guard new.error != nil, !old.windows.isEmpty else { return new }
             var kept = old
             kept.error = new.error
+            kept.history = new.history
             return kept
         }
         updatedAt = .now
@@ -68,7 +69,13 @@ final class UsageStore {
         async let claude = run(.claude, ClaudeProvider.load)
         async let codex = run(.codex, CodexProvider.load)
         async let gemini = run(.gemini, GeminiProvider.load)
-        return await [claude, codex, gemini]
+        // Token history comes from local logs, so it's there even when a usage request fails.
+        async let claudeTokens = TokenScanner.shared.claude()
+        async let codexTokens = TokenScanner.shared.codex()
+        var usages = await [claude, codex, gemini]
+        usages[0].history = await claudeTokens
+        usages[1].history = await codexTokens
+        return usages
     }
 
     private nonisolated static func run(

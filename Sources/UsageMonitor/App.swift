@@ -16,6 +16,11 @@ struct UsageMonitorApp: App {
                     print("  \(w.label): \(Int((w.used * 100).rounded()))%  resets \(w.resetsAt?.description ?? "-")")
                 }
                 if !usage.balances.isEmpty { print("  balances:", usage.balances.map(\.text).joined(separator: ", ")) }
+                if let expiry = usage.balances.compactMap(\.expires).min() { print("  next reset expires:", expiry) }
+                if let h = usage.history {
+                    let cost = h.monthCost.map { String(format: " · $%.2f", $0) } ?? ""
+                    print("  tokens: today \(h.today?.tokens ?? 0), 30 days \(h.monthTokens)\(cost), all time \(h.totalTokens)")
+                }
             }
             done.signal()
         }

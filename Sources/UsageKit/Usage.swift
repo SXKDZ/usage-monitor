@@ -27,15 +27,17 @@ public struct ProviderUsage: Identifiable, Codable, Hashable, Sendable {
     public var account: String?
     public var windows: [UsageWindow]
     public var balances: [Balance] // resets, credits, extra usage: shown as pills
+    public var history: TokenHistory? // tokens and estimated cost from local session logs
     public var error: String?
 
     public init(kind: Kind, plan: String? = nil, account: String? = nil, windows: [UsageWindow] = [],
-                balances: [Balance] = [], error: String? = nil) {
+                balances: [Balance] = [], history: TokenHistory? = nil, error: String? = nil) {
         self.kind = kind
         self.plan = plan
         self.account = account
         self.windows = windows
         self.balances = balances
+        self.history = history
         self.error = error
     }
 }
@@ -46,22 +48,60 @@ public struct Balance: Codable, Hashable, Sendable {
     public let text: String
     public let available: Bool // something to use (or switched on): drawn in orange
     public let help: String
+    public let expires: Date?  // when the soonest of these runs out, if they do
 
-    public init(symbol: String, text: String, available: Bool, help: String) {
+    public init(symbol: String, text: String, available: Bool, help: String, expires: Date? = nil) {
         self.symbol = symbol
         self.text = text
         self.available = available
         self.help = help
+        self.expires = expires
     }
 
-    public static func resets(_ count: Int) -> Balance {
+    public static func resets(_ count: Int, expires: Date? = nil) -> Balance {
         Balance(symbol: "ticket.fill", text: "\(count) \(count == 1 ? "reset" : "resets")",
-                available: count > 0, help: "Limit resets you can redeem")
+                available: count > 0,
+                help: expires.map { "Limit resets you can redeem · next expires \($0.formatted(date: .abbreviated, time: .shortened))" }
+                    ?? "Limit resets you can redeem",
+                expires: expires)
     }
 
     public static func credits(_ amount: Double, unit: String, help: String) -> Balance {
         Balance(symbol: "creditcard.fill", text: "\(amount.formatted(.number.precision(.fractionLength(0...2)))) \(unit)",
                 available: amount > 0, help: help)
+    }
+}
+
+/// Tokens per local day from a tool's own session logs, with an API-price estimate where known.
+public struct TokenHistory: Codable, Hashable, Sendable {
+    public struct Day: Codable, Hashable, Sendable, Identifiable {
+        public let date: Date   // start of the local day
+        public let tokens: Int
+        public let cost: Double? // nil when the tool's models have no known price
+        public var id: Date { date }
+
+        public init(date: Date, tokens: Int, cost: Double?) {
+            self.date = date
+            self.tokens = tokens
+            self.cost = cost
+        }
+    }
+
+    public let days: [Day]       // the last 30 days, oldest first, including empty ones
+    public let totalTokens: Int  // all time
+    public let totalCost: Double?
+
+    public init(days: [Day], totalTokens: Int, totalCost: Double?) {
+        self.days = days
+        self.totalTokens = totalTokens
+        self.totalCost = totalCost
+    }
+
+    public var today: Day? { days.last }
+    public var monthTokens: Int { days.reduce(0) { $0 + $1.tokens } }
+    public var monthCost: Double? {
+        let costs = days.compactMap(\.cost)
+        return costs.isEmpty ? nil : costs.reduce(0, +)
     }
 }
 

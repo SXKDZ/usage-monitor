@@ -25,8 +25,10 @@ enum ClaudeProvider {
         req.setValue("cli", forHTTPHeaderField: "x-app")
         let json = try await HTTP.json(req)
         if let ember = json["cedar_ember"] as? JSON, ember["eligible"] as? Bool != false {
-            let resets = (ember["grants"] as? [JSON] ?? []).reduce(0) { $0 + Int(num($1["resets_left"]) ?? 0) }
-            usage.balances.append(.resets(resets))
+            let grants = (ember["grants"] as? [JSON] ?? []).filter { (num($0["resets_left"]) ?? 0) > 0 }
+            let resets = grants.reduce(0) { $0 + Int(num($1["resets_left"]) ?? 0) }
+            let expires = grants.compactMap { Date.iso($0["ends_at"]) }.min()
+            usage.balances.append(.resets(resets, expires: expires))
         }
         if let spend = json["spend"] as? JSON { usage.balances += balances(spend) }
 

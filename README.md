@@ -9,12 +9,18 @@ and no API key to paste.
 
 ## Features
 
-- **Menu bar**: the highest usage across all your limits at a glance; click for a card per tool
-  with the signed-in account, plan, every limit (% used, a bar, and a reset countdown).
+- **Menu bar**: one tool's tightest limit and when it resets (`✳ 26% · 2h`); choose the tool in settings.
+- **Dashboard** (click the menu bar item): tabs for Claude Code, Codex and Gemini, each with tiles for
+  every limit (% left and % used, a bar, a reset countdown), the account and plan, and token history.
 - **Desktop widgets** (right-click the desktop → *Edit Widgets…* → search "Usage"):
   - *AI Usage*: all three tools in one widget (small, medium, large)
   - *Claude Code Usage*, *Codex Usage*, *Gemini Usage*: one block per tool (small, medium)
-- **Resets** you can redeem for Codex and Claude Code, and the **AI credit** balance for Gemini.
+- **Resets** you can redeem for Codex and Claude Code (with when the next one expires), credit and
+  extra-usage balances, and the **AI credit** balance for Gemini.
+- **Tokens and cost**: today, the last 30 days and all time, from Claude Code's and Codex's local session
+  logs, with a 30-day chart. Claude usage is priced at Anthropic API list prices as an estimate (not a bill,
+  since plans aren't billed per token); Codex shows tokens only.
+- A **Used / Left** switch for every percentage, followed by the widgets and the menu bar.
 - Bars turn orange at 75% used and red at 90%.
 - Refreshes every 5 minutes; keeps showing the last good numbers if a fetch fails.
 
@@ -25,6 +31,10 @@ and no API key to paste.
 | Claude Code | Keychain item `Claude Code-credentials` (or `~/.claude/.credentials.json`), account from `~/.claude.json` | `api.anthropic.com/api/oauth/usage` |
 | Codex | `~/.codex/auth.json` | `chatgpt.com/backend-api/wham/usage` |
 | Gemini | Antigravity CLI (`agy`) login in the Keychain item `gemini` | `daily-cloudcode-pa.googleapis.com` quota summary |
+
+Token history is read from `~/.claude/projects` and `~/.codex/sessions` on your Mac and never sent anywhere.
+Compressed Codex sessions (`.jsonl.zst`) are read with the `zstd` command-line tool when it's installed
+(`brew install zstd`).
 
 Credentials are **read only and never written back**, so the app can't interfere with the CLIs'
 own logins. Google access tokens are refreshed in memory using the OAuth client that ships inside
@@ -61,7 +71,7 @@ To debug a provider, print what it fetched:
 ```
 Sources/
   UsageKit/       shared models, snapshot file, and SwiftUI components
-  UsageMonitor/   menu bar app and the three providers
+  UsageMonitor/   menu bar app, the three providers, and the local token scanner
   UsageWidget/    WidgetKit extension
 build.sh          builds, signs, and bundles the app and widget
 ```
