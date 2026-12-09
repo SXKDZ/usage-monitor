@@ -51,6 +51,8 @@ final class UsageStore {
         usages = zip(fresh, usages).map { new, old in
             guard new.error != nil, !old.windows.isEmpty else { return new }
             var kept = old
+            kept.plan = new.plan ?? old.plan
+            kept.account = new.account ?? old.account
             kept.error = new.error
             kept.history = new.history
             return kept
@@ -72,9 +74,11 @@ final class UsageStore {
         // Token history comes from local logs, so it's there even when a usage request fails.
         async let claudeTokens = TokenScanner.shared.claude()
         async let codexTokens = TokenScanner.shared.codex()
+        async let geminiTokens = TokenScanner.shared.gemini()
         var usages = await [claude, codex, gemini]
         usages[0].history = await claudeTokens
         usages[1].history = await codexTokens
+        usages[2].history = await geminiTokens
         return usages
     }
 

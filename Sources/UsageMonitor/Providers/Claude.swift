@@ -12,9 +12,10 @@ enum ClaudeProvider {
         else { throw UsageError("Not signed in — run `claude` to log in") }
 
         let profile = (try? Data(contentsOf: homeFile(".claude.json"))).flatMap(parseJSON)?["oauthAccount"] as? JSON
-        var usage = ProviderUsage(kind: .claude, plan: plan(creds), account: profile?["emailAddress"] as? String)
+        var usage = ProviderUsage(kind: .claude, plan: plan(creds, profile: profile), account: profile?["emailAddress"] as? String)
         if let exp = num(creds["expiresAt"]), exp / 1000 < Date().timeIntervalSince1970 {
-            throw UsageError("Sign-in expired — open Claude Code once to refresh it")
+            usage.error = "Sign-in expired — open Claude Code once to refresh it"
+            return usage
         }
 
         // `cedar_ember=1` adds limit-reset grants ("resets"); they're only reported to Claude Code itself.
@@ -79,10 +80,14 @@ enum ClaudeProvider {
         return amount.formatted(.currency(code: m["currency"] as? String ?? "USD").precision(.fractionLength(0...2)))
     }
 
-    /// "max" + "default_claude_max_5x" → "Max 5×"
-    private static func plan(_ creds: JSON) -> String? {
+    /// Prefer the freshly fetched profile tier in ~/.claude.json over the sign-in Keychain snapshot.
+    /// "max" + "default_claude_max_20x" → "Max 20×"
+    private static func plan(_ creds: JSON, profile: JSON?) -> String? {
         guard let sub = (creds["subscriptionType"] as? String)?.capitalized else { return nil }
-        let tier = creds["rateLimitTier"] as? String ?? ""
+        let tier = (profile?["userRateLimitTier"] as? String)
+            ?? (profile?["organizationRateLimitTier"] as? String)
+            ?? (creds["rateLimitTier"] as? String)
+            ?? ""
         guard let r = tier.range(of: #"\d+x$"#, options: .regularExpression) else { return sub }
         return "\(sub) \(tier[r].dropLast())×"
     }

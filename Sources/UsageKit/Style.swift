@@ -53,6 +53,35 @@ public func warningColor(_ used: Double) -> Color? {
     used >= 0.9 ? .red : used >= 0.75 ? .orange : nil
 }
 
+// MARK: - Formatting
+
+/// 51_600_000 → "51.6M"
+public func compactTokens(_ value: Int) -> String {
+    value.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)))
+}
+
+/// 45.1 → "$45.10", 1234.5 → "$1,235"
+public func formatCost(_ value: Double) -> String {
+    value.formatted(.currency(code: "USD").precision(.fractionLength(value >= 1000 ? 0 : 2)))
+}
+
+/// 90_000 s → "1d 1h", 7_500 s → "2h 5m"
+public func formatCountdown(_ seconds: TimeInterval) -> String {
+    let minutes = Int(seconds / 60)
+    let (d, h, m) = (minutes / 1440, minutes % 1440 / 60, minutes % 60)
+    if d > 0 { return "\(d)d \(h)h" }
+    if h > 0 { return "\(h)h \(m)m" }
+    return "\(max(m, 1))m"
+}
+
+/// 90_000 s → "1d", 7_500 s → "2h", 2_700 s → "45m"
+public func shortCountdown(_ seconds: TimeInterval) -> String {
+    let minutes = Int(seconds / 60)
+    if minutes >= 1440 { return "\(minutes / 1440)d" }
+    if minutes >= 60 { return "\(minutes / 60)h" }
+    return "\(max(minutes, 1))m"
+}
+
 public struct ProviderMark: View {
     let kind: ProviderUsage.Kind
     var size: CGFloat = 22
@@ -146,20 +175,12 @@ public struct LimitRow: View {
     private func resetText(_ date: Date) -> String {
         let remaining = date.timeIntervalSince(now)
         guard remaining > 0 else { return "Reset" }
-        if compact { return Self.countdown(remaining) }
-        let countdown = "Resets in \(Self.countdown(remaining))"
+        if compact { return formatCountdown(remaining) }
+        let countdown = "Resets in \(formatCountdown(remaining))"
         let time = Calendar.current.isDateInToday(date)
             ? date.formatted(date: .omitted, time: .shortened)
             : date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
         return "\(countdown) · \(time)"
-    }
-
-    static func countdown(_ seconds: TimeInterval) -> String {
-        let minutes = Int(seconds / 60)
-        let (d, h, m) = (minutes / 1440, minutes % 1440 / 60, minutes % 60)
-        if d > 0 { return "\(d)d \(h)h" }
-        if h > 0 { return "\(h)h \(m)m" }
-        return "\(max(m, 1))m"
     }
 }
 
@@ -194,14 +215,23 @@ public struct UsageBar: View {
 public struct BalanceChip: View {
     let balance: Balance
     var compact = false
+    var showExpiry = false
 
-    public init(_ balance: Balance, compact: Bool = false) {
+    public init(_ balance: Balance, compact: Bool = false, showExpiry: Bool = false) {
         self.balance = balance
         self.compact = compact
+        self.showExpiry = showExpiry
+    }
+
+    private var labelText: String {
+        if showExpiry, balance.available, let expires = balance.expires {
+            return "\(balance.text) · \(expires.formatted(.dateTime.month(.abbreviated).day()))"
+        }
+        return balance.text
     }
 
     public var body: some View {
-        Label(balance.text, systemImage: balance.symbol)
+        Label(labelText, systemImage: balance.symbol)
             .labelStyle(ChipLabelStyle())
             .font(compact ? .system(size: 9.5, weight: .semibold) : .caption2.weight(.semibold))
             .padding(.horizontal, compact ? 5 : 7)
@@ -210,6 +240,40 @@ public struct BalanceChip: View {
             .background(Color.primary.opacity(0.06), in: Capsule())
             .fixedSize()
             .help(balance.help)
+    }
+}
+
+/// 30-day (or trailing N-day) mini activity bar chart shared by the popover and widgets.
+public struct ActivityBars: View {
+    let history: TokenHistory
+    let kind: ProviderUsage.Kind
+    var height: CGFloat = 28
+    var spacing: CGFloat = 2
+    var daysCount: Int? = nil
+
+    public init(history: TokenHistory, kind: ProviderUsage.Kind, height: CGFloat = 28, spacing: CGFloat = 2, daysCount: Int? = nil) {
+        self.history = history
+        self.kind = kind
+        self.height = height
+        self.spacing = spacing
+        self.daysCount = daysCount
+    }
+
+    private var priced: Bool { history.monthCost != nil }
+
+    public var body: some View {
+        let slice = daysCount.map { Array(history.days.suffix($0)) } ?? history.days
+        let values = slice.map { priced ? ($0.cost ?? 0) : Double($0.tokens) }
+        let peak = max(values.max() ?? 0, .leastNonzeroMagnitude)
+        HStack(alignment: .bottom, spacing: spacing) {
+            ForEach(Array(slice.enumerated()), id: \.offset) { i, _ in
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(i == slice.count - 1 ? AnyShapeStyle(kind.tint) : AnyShapeStyle(kind.tint.opacity(0.45)))
+                    .frame(height: values[i] > 0 ? max(2, height * values[i] / peak) : 1)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(height: height, alignment: .bottom)
     }
 }
 
@@ -248,7 +312,7 @@ public struct ProviderHeader: View {
                             .truncationMode(.middle)
                     }
                     Spacer(minLength: 4)
-                    ForEach(usage.balances, id: \.self) { BalanceChip($0, compact: compact) }
+                    ForEach(usage.balances, id: \.self) { BalanceChip($0, compact: compact, showExpiry: !compact || usage.balances.count == 1) }
                 }
             }
         }

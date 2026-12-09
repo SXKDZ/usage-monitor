@@ -72,6 +72,7 @@ echo "Built $APP (signed: $IDENTITY)"
 
 if [[ "${1:-}" == "--install" ]]; then
     pkill -x UsageMonitor 2>/dev/null || true
+    pkill -x UsageWidget 2>/dev/null || true
     rm -rf "/Applications/Usage Monitor.app"
     cp -R "$APP" /Applications/
     open "/Applications/Usage Monitor.app"

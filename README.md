@@ -13,13 +13,13 @@ and no API key to paste.
 - **Dashboard** (click the menu bar item): tabs for Claude Code, Codex and Gemini, each with tiles for
   every limit (% left and % used, a bar, a reset countdown), the account and plan, and token history.
 - **Desktop widgets** (right-click the desktop → *Edit Widgets…* → search "Usage"):
-  - *AI Usage*: all three tools in one widget (small, medium, large)
-  - *Claude Code Usage*, *Codex Usage*, *Gemini Usage*: one block per tool (small, medium)
+  - *AI Usage*: all three tools in one widget (small with reset countdowns, medium with per-tool balances/tokens, large with all limits including Gemini's 4 windows, token/cost totals, and 14-day sparklines)
+  - *Claude Code Usage*, *Codex Usage*, *Gemini Usage*: one block per tool (small with plan/resets and today's cost or tokens, medium with a 21-day sparkline and reset expiry dates, large as a full QuotaView-style dashboard with 30-day chart)
 - **Resets** you can redeem for Codex and Claude Code (with when the next one expires), credit and
   extra-usage balances, and the **AI credit** balance for Gemini.
-- **Tokens and cost**: today, the last 30 days and all time, from Claude Code's and Codex's local session
-  logs, with a 30-day chart. Claude usage is priced at Anthropic API list prices as an estimate (not a bill,
-  since plans aren't billed per token); Codex shows tokens only.
+- **Tokens and cost**: today, the last 30 days and all time, from Claude Code's, Codex's and Antigravity CLI's
+  local session logs, with a 30-day activity chart and API-equivalent cost estimates per model (not a bill,
+  since plans aren't billed per token).
 - A **Used / Left** switch for every percentage, followed by the widgets and the menu bar.
 - Bars turn orange at 75% used and red at 90%.
 - Refreshes every 5 minutes; keeps showing the last good numbers if a fetch fails.
@@ -32,7 +32,7 @@ and no API key to paste.
 | Codex | `~/.codex/auth.json` | `chatgpt.com/backend-api/wham/usage` |
 | Gemini | Antigravity CLI (`agy`) login in the Keychain item `gemini` | `daily-cloudcode-pa.googleapis.com` quota summary |
 
-Token history is read from `~/.claude/projects` and `~/.codex/sessions` on your Mac and never sent anywhere.
+Token history is read from `~/.claude/projects`, `~/.codex/sessions`, and `~/.gemini/antigravity-cli/brain` on your Mac and never sent anywhere.
 Compressed Codex sessions (`.jsonl.zst`) are read with the `zstd` command-line tool when it's installed
 (`brew install zstd`).
 
