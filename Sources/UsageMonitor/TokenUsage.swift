@@ -245,17 +245,25 @@ enum ModelPricing {
         case has("haiku-4-5"): return (1, 5, 0.10)
         case has("haiku"): return (0.80, 4, 0.08)
 
-        // Gemini (Google AI API list rates)
-        case has("hydrogen"), has("gemini-3-pro"), has("gemini-2.5-pro"): return (1.25, 10, 0.3125)
-        case has("flash-lite"): return (0.10, 0.40, 0.025)
-        case has("neon"), has("flash"), has("gemini"): return (0.30, 2.50, 0.075)
+        // Gemini: aistudio.google.com/docs/pricing, standard tier (output includes thinking)
+        case has("gemini-4-carbon"), has("gemini-4-argon"): return (4, 20, 0.20)
+        case has("gemini-4-neon"): return (3, 15, 0.15)
+        case has("gemini-4-hydrogen"): return (1.50, 7.50, 0.075)
+        case has("gemini-3.5-flash-lite"): return (0.30, 2.50, 0.03)
 
-        // OpenAI / Codex
-        case has("nano"): return (0.05, 0.40, 0.005)
-        case has("gpt-5-mini"), has("gpt-4o-mini"): return (0.25, 2.00, 0.025)
-        case has("o4-mini"): return (1.10, 4.40, 0.275)
-        case has("o3"): return (2.00, 8.00, 0.50)
-        case has("gpt-6"), has("gpt-5"), has("codex"): return (2.50, 15.00, 0.25)
+        // OpenAI: developers.openai.com/api/docs/pricing, standard tier, short context (≤272K)
+        case has("gpt-6.2-astra"): return (8, 40, 0.40)
+        case has("gpt-6-astra"): return (10, 50, 1.00)
+        case has("gpt-6.1-sol"), has("gpt-6.2-sol"): return (2, 10, 0.10)
+        case has("gpt-6.1-terra"): return (1, 5, 0.05)
+        case has("gpt-6-sol"): return (2, 10, 0.20)
+        case has("gpt-6-luna"): return (0.10, 0.50, 0.01)
+        case has("gpt-5.6-sol"), has("gpt-5.5"): return (5, 30, 0.50)
+        case has("gpt-5.6-terra"): return (2, 12, 0.20)
+        case has("gpt-5.6-luna"): return (0.20, 1.20, 0.02)
+        case has("gpt-5.3-codex"), has("gpt-5.2"): return (1.75, 14, 0.175)
+        case has("gpt-5-mini"): return (0.25, 2, 0.025)
+        case has("gpt-5-nano"): return (0.05, 0.40, 0.005)
 
         default: return nil
         }
